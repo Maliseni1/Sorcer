@@ -1,103 +1,107 @@
-# Sorcer - AI-powered Image Generation
+<div align="center">
+  <img src="brand/png/sorcer-logo-512.png" alt="Sorcer logo" width="150" />
+  <h1>Sorcer</h1>
+  <p>Turn a prompt into an image.</p>
+  <p>
+    <a href="#get-started">Get started</a> ·
+    <a href="docs/architecture.md">System architecture</a> ·
+    <a href="docs/api-reference.md">API reference</a> ·
+    <a href="docs/development.md">Development guide</a>
+  </p>
+</div>
 
-Sorcer is a full-stack image generation app built with React + Vite on the front end and Express + Node + MongoDB on the back end. It offers user authentication, a credit system, AI image creation via Cloudflare Workers AI (FLUX.1-schnell), and a purchase flow using Coinbase OnChainKit.
+Sorcer is a full-stack AI image-generation application. Users can create an account, generate images from text prompts, download results, and manage generation credits. The web client is built with React and Vite; the API uses Node.js, Express, MongoDB, and Cloudflare Workers AI.
 
-## Key Features
+## Features
 
-- User account creation and login with JWT authentication
-- Credit tracking for image generation usage
-- AI image generation from text prompts using Cloudflare Workers AI (FLUX.1-schnell) — free for normal usage
-- Downloadable generated images
-- Payment plans to buy more credits
-- Dark mode toggle and responsive UI
-- Toast notifications for user feedback
+- Email/password registration and login, plus Google sign-in
+- Prompt-to-image generation with Cloudflare Workers AI's FLUX.1-schnell model
+- Five starter credits for new accounts; one credit is used for each successful generation
+- Image results that can be downloaded from the client
+- Credit plan and Coinbase OnchainKit purchase interface
+- Responsive interface, dark mode, and connection status feedback
 
-## Repository Structure
+## Stack
 
-- `/client` - React front-end application
-  - `src/pages` - application pages: `Home`, `Result`, `BuyCredit`
-  - `src/components` - reusable UI components
-  - `src/context/AppContext.jsx` - global state, auth token handling, API calls
-  - `src/assets` - static assets and plan/testimonial data
-- `/server` - Express back-end API
-  - `server.js` - application entry point
-  - `config/mongodb.js` - MongoDB connection
-  - `controllers` - request handlers for users and image generation
-  - `middlewares/auth.js` - JWT authorization middleware
-  - `models/userModel.js` - Mongoose user schema
-  - `routes` - API routes for `/api/user` and `/api/image`
+| Area | Technologies |
+| --- | --- |
+| Client | React 19, Vite, React Router, Tailwind CSS |
+| API | Node.js, Express 5 |
+| Data | MongoDB with Mongoose |
+| Authentication | JWT, bcrypt, Google ID token verification |
+| Image generation | Cloudflare Workers AI, FLUX.1-schnell |
+| Credit purchase UI | Coinbase OnchainKit |
 
-## Environment Variables
+## Get Started
 
-### Server
-Create a `.env` file in `/server` with:
+### Requirements
+
+- Node.js 20.19 or later (or Node.js 22.12 or later) and npm
+- A MongoDB connection string
+- Cloudflare account ID and an API token with Workers AI access
+- Google OAuth client ID for Google sign-in (optional for password-based accounts)
+
+### Configure environment
+
+Create `server/.env`:
 
 ```env
-MONGODB_URI=<your-mongodb-connection-string>
-JWT_SECRET=<your-jwt-secret>
-CLOUDFLARE_ACCOUNT_ID=<your-cloudflare-account-id>
-CLOUDFLARE_API_TOKEN=<your-cloudflare-api-token-with-workers-ai-access>
-GOOGLE_CLIENT_ID=<your-google-oauth-client-id>
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/<optional-options>
+JWT_SECRET=replace-with-a-long-random-secret
+CLOUDFLARE_ACCOUNT_ID=your-cloudflare-account-id
+CLOUDFLARE_API_TOKEN=your-cloudflare-workers-ai-token
+GOOGLE_CLIENT_ID=your-google-oauth-client-id
 PORT=4000
 ```
 
-Get both Cloudflare values from the [Cloudflare dashboard](https://dash.cloudflare.com/): the Account ID is on the dashboard's right sidebar, and the API token is created under **My Profile → API Tokens** (needs the "Workers AI" permission). Workers AI's free tier covers 10,000 neurons/day at no cost, which is enough for a solid number of images before anything is billed.
+The API connects to the `photogen` database by appending `/photogen` to `MONGODB_URI`. Use a MongoDB URI without a database name in its path.
 
-`GOOGLE_CLIENT_ID` is served to the frontend at runtime via `GET /api/config` (see `server.js`) rather than being baked into the client build — it's not a secret (Google client IDs are meant to be public), but keeping it out of the static bundle is good practice anyway.
-
-### Client
-Create a `.env` file in `/client` with:
+Create `client/.env`:
 
 ```env
 VITE_BACKEND_URL=http://localhost:4000
 ```
 
-This is the only client-side env var. It has to keep the `VITE_` prefix — Vite only exposes `VITE_`-prefixed variables to client code, and the frontend genuinely needs to know the backend's address before it can even ask the backend for anything else (there's no way to fetch config from a backend whose address you don't have yet). It's not a secret: it's just the public API endpoint, already visible in every request the browser makes.
+`VITE_BACKEND_URL` is a public API address, not a secret. Do not put credentials or private tokens in variables prefixed with `VITE_`.
 
-## Setup & Run
+### Install and run
 
-1. Install server dependencies:
+Open two terminals from the repository root:
 
 ```bash
 cd server
 npm install
-```
-
-2. Install client dependencies:
-
-```bash
-cd ../client
-npm install
-```
-
-3. Start the server:
-
-```bash
-cd ../server
 npm run server
 ```
 
-4. Start the client:
-
 ```bash
-cd ../client
+cd client
+npm install
 npm run dev
 ```
 
-## Notes & Observations
+Vite prints the local client URL, normally `http://localhost:5173`. The API listens on port `4000` unless `PORT` is set. For fuller setup details and operational notes, see the [development guide](docs/development.md).
 
-- The back end stores user credit balance in MongoDB with a default of `5` credits.
-- Image generation deducts one credit per prompt and uses Cloudflare Workers AI's FLUX.1-schnell model.
-- User auth requires a `token` HTTP header on protected API routes.
-- The front-end uses `/api/user/credits` to retrieve credit balance and user data.
-- The `BuyCredit` page uses Coinbase OnChainKit's `Buy` component and then updates credits via `/api/user/add-credits`.
-- The root `package.json` is minimal and the main work happens in the `/client` and `/server` folders.
+## Documentation
 
-## Potential Improvements
+- [System architecture](docs/architecture.md): components, data model, and request flows
+- [API reference](docs/api-reference.md): endpoints, payloads, and authentication
+- [Development guide](docs/development.md): environment setup, scripts, and deployment checklist
 
-- Ensure the API returns user `_id` after login/credits so payment credit updates have the correct user reference.
-- Add a local development `.env.example` and expand README with production deployment guidance.
+## Important Deployment Note
 
-## Contact
+The current credit-purchase callback adds the selected plan's credits after the client receives a purchase success event. The API does not independently verify a payment receipt or transaction before adding credits. Treat this flow as a prototype: do not rely on it for real-value purchases until server-side payment verification and replay protection are implemented.
 
-For development and debugging, use the server logs and browser console, and verify `.env` values before starting the apps.
+## Project Layout
+
+```text
+Sorcer/
+├── brand/       Brand marks and app icons
+├── client/      React application
+├── docs/        System and developer documentation
+└── server/      Express API and MongoDB models
+```
+
+## License
+
+No license is currently included in this repository. All rights are reserved unless the repository owner specifies otherwise.
